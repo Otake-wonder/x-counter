@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>X(Twitter) 文字数カウンター＋画像＋ハッシュタグ</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#2459c6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f6f7fb;--card:#fff;--card2:#f9fafb;--b:#d7dbe7;
+  --txt:#111827;--mut:#6b7280;--ok:#166534;--ng:#b91c1c;
+  --btn:#fff;--btnTxt:#111827;--primary:#2563eb;--primaryTxt:#fff;
+  --danger:#b91c1c;--shadow:0 1px 2px rgba(0,0,0,.06);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0b0f19;--card:#171c28;--card2:#111827;--b:#384152;
+    --txt:#f9fafb;--mut:#c4cad5;--ok:#7ee787;--ng:#ff8a8a;
+    --btn:#222938;--btnTxt:#f9fafb;--primary:#3b82f6;--primaryTxt:#fff;
+    --danger:#fca5a5;--shadow:0 1px 2px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--txt);}
+.wrap{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
+h1{font-size:22px;line-height:1.2;margin:4px 0 10px;}
+.top{display:grid;grid-template-columns:1.1fr .9fr;gap:8px;margin:10px 0;}
+.card{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:11px;box-shadow:var(--shadow);margin-top:10px;}
+.label{font-size:12px;color:var(--mut);margin-bottom:5px;}
+.big{font-size:22px;font-weight:800;line-height:1.2;}
+.countBig{font-size:26px;font-weight:800;line-height:1.15;}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.mini{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.45;}
+textarea,input,select{width:100%;border:1px solid var(--b);border-radius:12px;padding:11px;font-size:15px;line-height:1.45;background:var(--card2);color:var(--txt);}
+textarea#t{min-height:220px;resize:vertical;background:var(--card);font-size:16px;box-shadow:var(--shadow);}
+textarea.small{min-height:76px;resize:vertical;}
+textarea.output{min-height:64px;font-weight:650;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0;}
+button,.fileLabel{border:1px solid var(--b);background:var(--btn);color:var(--btnTxt);border-radius:11px;padding:9px 8px;font-size:13px;font-weight:650;line-height:1.25;min-height:40px;text-align:center;box-shadow:var(--shadow);}
+button.primary{background:var(--primary);border-color:var(--primary);color:var(--primaryTxt);}
+button.danger{color:var(--danger);}
+button:active,.fileLabel:active{transform:translateY(1px);opacity:.88;}
+input[type=file]{display:none;}
+.grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;}
+.pill{display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid var(--b);font-size:12px;background:var(--card);margin-left:6px;}
+.images{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.preview{background:var(--card2);border:1px solid var(--b);border-radius:12px;padding:7px;}
+.preview img{width:100%;height:112px;object-fit:contain;display:block;border-radius:8px;background:var(--bg);}
+.tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px;}
+.imageNumber{font-size:12px;color:var(--mut);font-weight:700;margin-bottom:5px}.tools button{font-size:11px;padding:6px 4px;min-height:30px;border-radius:8px;}
+.tagList{display:grid;grid-template-columns:1fr;gap:7px;margin-top:8px;}
+.tagItem{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:var(--card2);border:1px solid var(--b);border-radius:12px;padding:8px;}
+.tagLabel{display:flex;align-items:center;gap:8px;min-width:0;}
+.tagLabel input{width:auto;transform:scale(1.15);}
+.tagText{font-size:15px;font-weight:650;overflow-wrap:anywhere;}
+.tagTools{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
+.tagTools button{min-height:30px;padding:5px 7px;font-size:12px;border-radius:8px;}
+.empty{color:var(--mut);font-size:13px;padding:10px;}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 13px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .18s;z-index:99;max-width:92%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.25);}
+.toast.show{opacity:1;}
+details{margin-top:10px;}summary{cursor:pointer;color:var(--txt);}
+code{background:var(--card);border:1px solid var(--b);border-radius:8px;padding:2px 6px;}
+@media(max-width:390px){.top{grid-template-columns:1fr}.row,.row3{grid-template-columns:1fr}.images{grid-template-columns:repeat(2,minmax(0,1fr))}.tools button{font-size:10px;padding:5px 2px}.tagItem{grid-template-columns:1fr}.tagTools{justify-content:flex-end}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>X投稿 文字数カウンター</h1>
+<div class="mini" id="offlineStatus">Webアプリ版 v1.1</div>
+
+  <div class="top">
+    <div class="card">
+      <div class="label">判定</div>
+      <div id="judge" class="big ok">投稿OK（安全）</div>
+      <div class="mini">安全ライン：<b>275</b></div>
+    </div>
+    <div class="card">
+      <div class="label">X換算</div>
+      <div class="countBig"><span id="wlen">0</span> / 280</div>
+      <div class="mini">残り：<b id="remain">280</b> / 安全残り：<b id="safeRemain">275</b></div>
+    </div>
+  </div>
+
+  <textarea id="t" placeholder="ここに投稿文を入力…"></textarea>
+
+  <div class="row">
+    <button id="copyBtn" class="primary">入力文をコピー</button>
+    <button id="openXBtn">X投稿画面を開く</button>
+    <button id="copyTextFirstBtn">本文＋画像1枚目をコピー</button>
+    <button id="copyMergedBtn">全画像を1枚に結合してコピー</button>
+    <button id="shareBtn">本文＋画像を共有</button>
+    <button id="copyAllImagesBtn">本文＋全画像をコピー（実験）</button>
+    <button id="selBtn">全⽂選択</button>
+    <button id="clearBtn">クリア</button>
+    <button id="nlBtn" title="改行の扱いを切り替え">改行換算：<span id="nlMode">自動</span></button>
+    <label for="imgInput" class="fileLabel">画像を追加</label>
+    <button id="clearImagesBtn" class="danger">画像を全削除</button>
+  </div>
+  <input id="imgInput" type="file" accept="image/*" multiple />
+    <div class="card">
+      <div class="label">登録画像</div>
+      <div class="mini"><b id="imgCount">0</b> / <span id="imgLimit">20</span> <span class="pill">画像はブラウザ内保存</span></div>
+      <div class="mini" id="imageStorageStatus" aria-live="polite"></div>
+      <div id="images" class="images"></div>
+    </div>
+
+
+
+  <details class="card">
+    <summary>ハッシュタグ登録・編集</summary>
+    <div class="label">ハッシュタグ登録</div>
+    <textarea id="tagInput" class="small" placeholder="#原宿眠眠&#10;#エレクトリックリボン #推しメシ戦記&#10;demipogune"></textarea>
+    <div class="mini">#なしで入力しても自動で付けます。スペース・改行・カンマ区切りで複数登録できます。</div>
+    <div class="row">
+      <button id="addTagsBtn" class="primary">タグを登録</button>
+      <button id="clearTagInputBtn">タグ入力欄クリア</button>
+    </div>
+
+    <div class="label">登録済みハッシュタグ</div>
+    <input id="tagSearch" type="search" placeholder="登録済みタグを検索" />
+    <div id="tagList" class="tagList"></div>
+    </details>
+
+  <div class="card">
+    <div class="label">選択中ハッシュタグ</div>
+    <div id="tagSelectList" class="tagList"></div>
+    <textarea id="tagOutput" class="output" readonly placeholder="選択したハッシュタグがここに出ます"></textarea>
+    <div class="row">
+      <select id="tagSepMode">
+        <option value="space">スペース区切り</option>
+        <option value="newline">改行区切り</option>
+      </select>
+      <button id="copyTagsBtn" class="primary">タグだけコピー</button>
+      <button id="applyTagsBtn" class="primary">本文末尾に反映</button>
+      <button id="appendTagsBtn">本文末尾に追加</button>
+    </div>
+    <div class="row3">
+      <button id="selectAllTagsBtn">タグ全選択</button>
+      <button id="deselectAllTagsBtn">タグ全解除</button>
+      <button id="deleteSelectedTagsBtn" class="danger">選択タグ削除</button>
+    </div>
+    <div class="mini"><b id="tagStatus">登録：0件 / 選択：0件</b></div>
+  </div>
+
+  <details class="card">
+    <summary>ハッシュタグのバックアップ</summary>
+    <div class="row" style="margin-top:10px;">
+      <button id="exportTagsBtn">登録タグを書き出し</button>
+      <button id="importTagsBtn">書き出し内容を取り込み</button>
+    </div>
+    <textarea id="tagBackup" class="small" placeholder="バックアップ用のタグ一覧がここに出ます"></textarea>
+    <div class="mini">機種変更や別スクリプトへ移す時は「登録タグを書き出し」→内容をコピーして保存してください。</div>
+  </details>
+
+  <details class="card"><summary>本文・タグのバックアップ</summary>
+    <div class="row"><button id="backupExport">JSON書き出し</button><button id="backupImport">JSONから復元</button></div>
+    <textarea id="backupJson" class="small" placeholder="バックアップJSON"></textarea>
+    <div class="mini">画像は対象外。復元は本文とタグを上書きします。SNS投稿文メーカーのJSONはタグのみ取り込みます。</div>
+  </details>
+  <div class="grid">
+    <div class="card">
+      <div class="label">参考（JSの長さ）</div>
+      <div class="big"><span id="jslen">0</span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">URL数（23換算）</div>
+      <div class="big"><span id="urlc">0</span></div>
+      <div class="mini">URLは短縮(t.co)扱いで <b>1つ=23</b> で計上します。</div>
+    </div>
+
+    <div class="card">
+      <div class="label">改行の内訳</div>
+      <div class="mini">
+        LF(\n)：<b id="lfc">0</b> / CR(\r)：<b id="crc">0</b> / CRLF(\r\n)：<b id="crlfc">0</b><br/>
+        ※ textareaは通常LFに正規化します。「CRLF=2」は改行を2文字と仮定する比較用です。
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary>注意・ズレる時のチェック</summary>
+    <div class="mini" style="margin-top:8px;">
+      ・このツールは「近似」なので、ギリギリを攻める時は <b>安全ライン275</b> を推奨します。<br/>
+      ・「本文末尾に反映」は、本文末尾にあるハッシュタグだけの行を一度削除してから、選択中タグを付け直します。タグ変更時の重複を防ぐ用途です。<br/>
+      ・画像は最大20枚。5枚以上の全画像コピー（実験）は長辺1600px以下に縮小し、結合コピーは長辺2400px以下に収めます。元画像は変更しません。<br/>
+      ・複数画像コピーや共有はOS・ブラウザ・投稿先に依存します。失敗した場合は本文コピーと画像の個別保存を利用してください。<br/>
+      ・個別の画像削除は確認なしで即時反映します。誤って消した場合は再度「画像を追加」してください。
+    </div>
+  </details>
+</div>
+
+<div id="toast" class="toast">コピーしました</div>
+
+<script>
+(() => {
+  const KEY = "x_counter_text_v1";
+  const KEY_NL = "x_counter_nlmode_v1";
+  const SAFE = 275;
+  const LIMIT = 280;
+  const MAX_IMAGES = 20;
+  const DB_NAME = "x_counter_images_db_v2_fixed";
+  const STORE = "images";
+
+  const TAG_KEY = "x_counter_hashtags_tags_v1";
+  const TAG_SELECTED_KEY = "x_counter_hashtags_selected_v1";
+  const TAG_SEP_KEY = "x_counter_hashtags_sep_v1";
+
+  const t = document.getElementById("t");
+  const wlen = document.getElementById("wlen");
+  const remain = document.getElementById("remain");
+  const safeRemain = document.getElementById("safeRemain");
+  const jslen = document.getElementById("jslen");
+  const urlc = document.getElementById("urlc");
+  const judge = document.getElementById("judge");
+  const toast = document.getElementById("toast");
+  const lfc = document.getElementById("lfc");
+  const crc = document.getElementById("crc");
+  const crlfc = document.getElementById("crlfc");
+  const nlBtn = document.getElementById("nlBtn");
+  const nlMode = document.getElementById("nlMode");
+  const imagesBox = document.getElementById("images");
+  const imgCount = document.getElementById("imgCount");
+  document.getElementById("imgLimit").textContent = MAX_IMAGES;
+  const imgInput = document.getElementById("imgInput");
+
+  const tagInput = document.getElementById("tagInput");
+  const addTagsBtn = document.getElementById("addTagsBtn");
+  const clearTagInputBtn = document.getElementById("clearTagInputBtn");
+  const tagOutput = document.getElementById("tagOutput");
+  const tagSepMode = document.getElementById("tagSepMode");
+  const copyTagsBtn = document.getElementById("copyTagsBtn");
+  const applyTagsBtn = document.getElementById("applyTagsBtn");
+  const appendTagsBtn = document.getElementById("appendTagsBtn");
+  const selectAllTagsBtn = document.getElementById("selectAllTagsBtn");
+  const deselectAllTagsBtn = document.getElementById("deselectAllTagsBtn");
+  const deleteSelectedTagsBtn = document.getElementById("deleteSelectedTagsBtn");
+  const tagStatus = document.getElementById("tagStatus");
+  const tagSearch = document.getElementById("tagSearch");
+  const tagList = document.getElementById("tagList");
+  const exportTagsBtn = document.getElementById("exportTagsBtn");
+  const importTagsBtn = document.getElementById("importTagsBtn");
+  const tagBackup = document.getElementById("tagBackup");
+
+  const storage = { getItem(k){try{return localStorage.getItem(k)}catch(e){return null}}, setItem(k,v){try{localStorage.setItem(k,v);return true}catch(e){showToast("端末への保存に失敗しました。バックアップしてください");return false}} };
+  let images = [];
+  let tags = loadTags();
+  let selectedTags = loadSelectedTags();
+
+  let toastTimer;
+  function showToast(msg){
+    clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.classList.add("show");
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function openDB(){
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          db.createObjectStore(STORE, { keyPath: "id" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbGetAll(){
+    const db = await openDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, "readonly");
+      const st = tx.objectStore(STORE);
+      const req = st.getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+      tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+    });
+  }
+
+  async function dbClear(){
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const st = tx.objectStore(STORE);
+      st.clear();
+      tx.oncomplete = () => {db.close();resolve();};
+      tx.onabort = () => {db.close();reject(tx.error || new Error("画像保存失敗"));};
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function dbSaveAll(){
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const st = tx.objectStore(STORE);
+
+      const clearReq = st.clear();
+      clearReq.onsuccess = () => {
+        images.forEach((it, idx) => {
+          st.put({
+            id: String(idx),
+            blob: it.blob,
+            type: it.type || it.blob.type || "image/png"
+          });
+        });
+      };
+
+      tx.oncomplete = () => {db.close();resolve();};
+      tx.onabort = () => {db.close();reject(tx.error || new Error("画像保存失敗"));};
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function loadImages(){
+    try {
+      const rows = await dbGetAll();
+      rows.sort((a, b) => Number(a.id) - Number(b.id));
+      images.forEach(it => {
+        if (it.url) URL.revokeObjectURL(it.url);
+      });
+      images = rows.slice(0, MAX_IMAGES).map((r, idx) => ({
+        id: String(idx),
+        blob: r.blob,
+        type: r.type || (r.blob && r.blob.type) || "image/png",
+        url: URL.createObjectURL(r.blob)
+      }));
+      renderImages();
+    } catch (e) {
+      showToast("画像保存の読込に失敗しました");
+    }
+  }
+
+  function renderImages(){
+    imgCount.textContent = String(images.length);
+    const mb=images.reduce((sum,it)=>sum+it.blob.size,0)/1048576;
+    document.getElementById("imageStorageStatus").textContent = "合計 " + mb.toFixed(1) + " MB / 残り " + (MAX_IMAGES-images.length) + " 枚";
+    imagesBox.innerHTML = "";
+
+    if (images.length === 0) {
+      imagesBox.innerHTML = '<div class="mini">画像なし</div>';
+      return;
+    }
+
+    images.forEach((it, i) => {
+      const div = document.createElement("div");
+      div.className = "preview";
+      div.innerHTML =
+        '<div class="imageNumber">' + (i + 1) + ' / ' + images.length + '</div>' +
+        '<img loading="lazy" decoding="async" src="' + it.url + '" alt="image ' + (i + 1) + '">' +
+        '<div class="tools">' +
+          '<button type="button" data-act="up" data-i="' + i + '">上へ</button>' +
+          '<button type="button" data-act="down" data-i="' + i + '">下へ</button>' +
+          '<button type="button" class="danger" data-act="del" data-i="' + i + '">削除</button>' +
+        '</div>' +
+        '<div class="tools">' +
+          '<button type="button" data-act="copy" data-i="' + i + '">画像コピー</button>' +
+          '<button type="button" data-act="save" data-i="' + i + '">保存</button>' +
+          '<button type="button" disabled> </button>' +
+        '</div>';
+      imagesBox.appendChild(div);
+    });
+  }
+
+  imagesBox.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+
+    const i = Number(btn.dataset.i);
+    const act = btn.dataset.act;
+
+    if (imageBusy) return;
+    if (["up","down","del"].includes(act)) {
+      await imageAction(async () => { if(act === "up") await moveImage(i,-1); else if(act === "down") await moveImage(i,1); else await removeImage(i); }); return;
+    }
+    if (act === "copy") await copySingleImage(i);
+    else if (act === "save") saveImage(i);
+  });
+
+  let imageBusy = true;
+  async function imageAction(fn){
+    if(imageBusy){showToast("画像処理中です");return;}
+    imageBusy = true;
+    try{await fn()}catch(e){showToast("画像操作・保存に失敗しました");renderImages()}finally{imageBusy=false;}
+  }
+  async function addFiles(fileList){
+    const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
+    if (files.length === 0) return;
+
+    const available = Math.max(0,MAX_IMAGES-images.length);
+    if (!available) { showToast("画像は最大20枚です"); return; }
+    const accepted = files.slice(0,available);
+    for (const file of accepted) {
+      const blob = file;
+      images.push({
+        id: String(Date.now()) + "_" + Math.random(),
+        blob,
+        type: blob.type || "image/png",
+        url: URL.createObjectURL(blob)
+      });
+    }
+
+    renderImages();
+    await dbSaveAll();
+    showToast(accepted.length + "枚追加しました" + (files.length>accepted.length ? "（上限超過の"+(files.length-accepted.length)+"枚は未登録）" : ""));
+  }
+
+  async function pngBlob(blob,maxEdge=4096){
+    if(blob.type === "image/png" && maxEdge===4096) return blob;
+    const img = await blobToImage(blob);
+    const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth,img.naturalHeight));
+    const c = document.createElement("canvas"); c.width=Math.max(1,Math.round(img.naturalWidth*scale)); c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height); img.removeAttribute("src");
+    return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error("PNG変換失敗")),"image/png"));
+  }
+
+  async function moveImage(i, dir){
+    const ni = i + dir;
+    if (i < 0 || ni < 0 || i >= images.length || ni >= images.length) return;
+
+    const tmp = images[i];
+    images[i] = images[ni];
+    images[ni] = tmp;
+
+    renderImages();
+    await dbSaveAll();
+    showToast("並べ替えました");
+  }
+
+  async function removeImage(i){
+    if (i < 0 || i >= images.length) return;
+
+    if (images[i].url) URL.revokeObjectURL(images[i].url);
+    images.splice(i, 1);
+    renderImages();
+    try {
+      await dbSaveAll();
+      renderImages();
+      showToast("画像を削除しました");
+    } catch(e) {
+      showToast("削除保存に失敗しました");
+      await loadImages();
+    }
+  }
+
+  async function clearImages(){
+    images.forEach(it => {
+      if (it.url) URL.revokeObjectURL(it.url);
+    });
+    images = [];
+    renderImages();
+    try {
+      await dbClear();
+      renderImages();
+      showToast("画像を全削除しました");
+    } catch(e) {
+      showToast("画像全削除に失敗しました");
+    }
+  }
+
+  let nl = Number(storage.getItem(KEY_NL) || "0");
+  const nlLabel = () => nl === 0 ? "自動" : (nl === 1 ? "LF優先" : "CRLF=2");
+  nlMode.textContent = nlLabel();
+
+  nlBtn.addEventListener("click", () => {
+    nl = (nl + 1) % 3;
+    storage.setItem(KEY_NL, String(nl));
+    nlMode.textContent = nlLabel();
+    update();
+  });
+
+  const saved = storage.getItem(KEY);
+  if (saved != null) t.value = saved;
+
+  t.addEventListener("input", () => {
+    storage.setItem(KEY, t.value);
+    update();
+  });
+
+  document.getElementById("selBtn").addEventListener("click", () => {
+    t.focus();
+    t.select();
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    t.value = "";
+    storage.setItem(KEY, "");
+    update();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    await copyText(t.value);
+  });
+
+  document.getElementById("openXBtn").addEventListener("click", () => {
+    location.href = "https://x.com/intent/tweet?text=" + encodeURIComponent(t.value);
+  });
+  document.getElementById("shareBtn").addEventListener("click", async () => {
+    const files=images.map((it,i)=>new File([it.blob],"x_post_"+(i+1)+extension(it.blob),{type:it.blob.type}));
+    const data={text:t.value}; if(files.length) data.files=files;
+    try{if(!navigator.share || (navigator.canShare && !navigator.canShare(data))) throw new Error(); await navigator.share(data);}
+    catch(e){if(e.name!=="AbortError") showToast("共有非対応：本文コピーと画像保存を利用してください");}
+  });
+  async function tryClipboard(makeItems){
+    try{if(!navigator.clipboard?.write || typeof ClipboardItem === "undefined") return false; await navigator.clipboard.write(makeItems());return true;}catch(e){return false;}
+  }
+  function textBlob(){return new Blob([t.value],{type:"text/plain"});}
+  document.getElementById("copyTextFirstBtn").addEventListener("click",async()=>{
+    if(!images.length){await copyText(t.value);return;}
+    const ok=await tryClipboard(()=>[new ClipboardItem({"text/plain":textBlob(),"image/png":pngBlob(images[0].blob)})]);
+    if(ok)showToast("本文＋画像1枚目をコピーしました");else {const copied=await copyText(t.value,false);showToast(copied?"同時コピー不可：本文のみコピーしました":"コピー失敗：共有または個別コピーを利用してください");}
+  });
+  document.getElementById("copyAllImagesBtn").addEventListener("click",async()=>{
+    if(!images.length){await copyText(t.value);return;}
+    const ok=await tryClipboard(()=>{
+      const items=[new ClipboardItem({"text/plain":textBlob()})];
+      let chain=Promise.resolve();
+      for(const it of images){
+        const next=chain.then(()=>pngBlob(it.blob,images.length>4?1600:4096));
+        chain=next.then(()=>undefined,()=>undefined);
+        // Some browsers reject multiple clipboard items before reading their promises.
+        next.catch(()=>{});
+        items.push(new ClipboardItem({"image/png":next}));
+      }
+      return items;
+    });
+    if(ok)showToast("コピー完了：全画像の貼付は投稿先に依存します");else {const copied=await copyText(t.value,false);showToast(copied?"複数画像コピー不可：本文のみコピーしました":"コピー失敗：共有または個別コピーを利用してください");}
+  });
+  document.getElementById("copyMergedBtn").addEventListener("click",async()=>{
+    if(!images.length){showToast("画像が登録されていません");return;}
+    const ok=await tryClipboard(()=>[new ClipboardItem({"image/png":mergeImagesToBlob(images.map(x=>x.blob))})]);
+    showToast(ok?"結合画像をコピーしました":"結合画像コピーに失敗しました");
+  });
+  document.getElementById("clearImagesBtn").addEventListener("click",()=>{if(images.length && confirm("登録画像をすべて削除しますか？"))imageAction(clearImages);});
+  imgInput.addEventListener("change",async()=>{const files=Array.from(imgInput.files);imgInput.value="";await imageAction(()=>addFiles(files));});
+  async function copyText(text,toastOn=true){
+    let ok=false;
+    try{await navigator.clipboard.writeText(text);ok=true;}catch(e){
+      const node=document.createElement("textarea");node.value=text;node.style.cssText="position:fixed;left:0;top:0;opacity:0;";document.body.appendChild(node);
+      try{node.focus();node.select();node.setSelectionRange(0,node.value.length);ok=document.execCommand("copy");}catch(e2){}finally{node.remove();}
+    }
+    if(toastOn)showToast(ok?"コピーしました":"コピー失敗：長押しでコピーしてください");return ok;
+  }
+  async function copySingleImage(i){if(!images[i])return;const ok=await tryClipboard(()=>[new ClipboardItem({"image/png":pngBlob(images[i].blob)})]);showToast(ok?"画像をコピーしました":"画像コピー失敗：画像保存を利用してください");}
+  function extension(blob){return ({"image/png":".png","image/jpeg":".jpg","image/webp":".webp","image/gif":".gif","image/heic":".heic","image/heif":".heif"})[blob.type]||".img";}
+
+  function saveImage(i){
+    if (i < 0 || i >= images.length) return;
+
+    const a = document.createElement("a");
+    a.href = images[i].url;
+    a.download = "x_post_image_" + (i + 1) + extension(images[i].blob);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function mergeImagesToBlob(blobs){
+    const items=blobs.slice(0,MAX_IMAGES);
+    const count=items.length;
+    if(!count) throw new Error("画像なし");
+    const cols=count===1?1:count<=4?2:count<=9?3:4;
+    const rows=Math.ceil(count/cols);
+    const margin=24, gap=16;
+    const cell=Math.min(720, Math.floor((2400-2*margin-(Math.max(cols,rows)-1)*gap)/Math.max(cols,rows)));
+    const canvas=document.createElement("canvas");
+    canvas.width=margin*2+cols*cell+(cols-1)*gap;
+    canvas.height=margin*2+rows*cell+(rows-1)*gap;
+    const ctx=canvas.getContext("2d");
+    if(!ctx) throw new Error("画像結合失敗");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    for(let i=0;i<count;i++){
+      const img=await blobToImage(items[i]);
+      const x=margin+(i%cols)*(cell+gap),y=margin+Math.floor(i/cols)*(cell+gap);
+      ctx.fillStyle="#f3f4f6";ctx.fillRect(x,y,cell,cell);
+      const scale=Math.min(cell/img.naturalWidth,cell/img.naturalHeight);
+      const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
+      ctx.drawImage(img,x+(cell-dw)/2,y+(cell-dh)/2,dw,dh);
+      img.removeAttribute("src");
+    }
+    return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("画像結合失敗")),"image/png"));
+  }
+
+  function blobToImage(blob){
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url=URL.createObjectURL(blob);
+      img.onload = () => {URL.revokeObjectURL(url);resolve(img);};
+      img.onerror = () => {URL.revokeObjectURL(url);reject(new Error("画像読込失敗"));};
+      img.src = url;
+    });
+  }
+
+  function loadTags(){
+    try {
+      const raw = storage.getItem(TAG_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(x => x && x.id && x.tag);
+    } catch(e) {
+      return [];
+    }
+  }
+
+  function loadSelectedTags(){
+    try {
+      const raw = storage.getItem(TAG_SELECTED_KEY);
+      if (!raw) return {};
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") return {};
+      return obj;
+    } catch(e) {
+      return {};
+    }
+  }
+
+  function saveTags(){
+    storage.setItem(TAG_KEY, JSON.stringify(tags));
+    storage.setItem(TAG_SELECTED_KEY, JSON.stringify(selectedTags));
+  }
+
+  function makeTagId(){
+    return String(Date.now()) + "_" + Math.random().toString(36).slice(2);
+  }
+
+  function normalizeTag(s){
+    if (!s) return "";
+    s = String(s).trim();
+    s = s.replace(/^＃/, "#");
+    s = s.replace(/[。、，,]+$/g, "");
+    if (!s || s === "#") return "";
+    if (s.charAt(0) !== "#") s = "#" + s;
+    return s;
+  }
+
+  function parseTags(text){
+    const parts = String(text || "")
+      .replace(/＃/g, "#")
+      .split(/[\s,、，]+/);
+
+    const result = [];
+    const seen = {};
+
+    parts.forEach(p => {
+      const tag = normalizeTag(p);
+      if (!tag) return;
+      const key = tag.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      result.push(tag);
+    });
+
+    return result;
+  }
+
+  function escapeHtml(s){
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function selectedTagItems(){
+    return tags.filter(x => !!selectedTags[x.id]);
+  }
+
+  function updateTagOutput(){
+    const list = selectedTagItems().map(x => x.tag);
+    const sep = tagSepMode.value === "newline" ? "\n" : " ";
+    tagOutput.value = list.join(sep);
+    tagStatus.textContent = "登録：" + tags.length + "件 / 選択：" + list.length + "件";
+  }
+
+  function renderTags(){
+    const box=document.getElementById("tagSelectList");box.replaceChildren();
+    for(const item of tags){const l=document.createElement("label");l.className="tagItem tagLabel";l.style.gridTemplateColumns="auto minmax(0,1fr)";const c=document.createElement("input");c.type="checkbox";c.checked=!!selectedTags[item.id];c.style.width="auto";c.addEventListener("change",()=>{if(c.checked)selectedTags[item.id]=true;else delete selectedTags[item.id];saveTags();updateTagOutput();});const span=document.createElement("span");span.className="tagText";span.textContent=item.tag;l.append(c,span);box.append(l);}
+    if(!tags.length)box.textContent="登録済みタグがありません";
+    const q = tagSearch.value.trim().toLowerCase();
+    tagList.innerHTML = "";
+
+    const filtered = tags.filter(x => {
+      if (!q) return true;
+      return x.tag.toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (filtered.length === 0) {
+      tagList.innerHTML = '<div class="empty">登録済みタグがありません</div>';
+      updateTagOutput();
+      return;
+    }
+
+    filtered.forEach(item => {
+      const checked = selectedTags[item.id] ? " checked" : "";
+      const div = document.createElement("div");
+      div.className = "tagItem";
+      div.innerHTML =
+        '<span class="tagText">' + escapeHtml(item.tag) + '</span>' +
+        '<div class="tagTools">' +
+          '<button type="button" data-tag-act="up" data-id="' + item.id + '">上へ</button>' +
+          '<button type="button" data-tag-act="down" data-id="' + item.id + '">下へ</button>' +
+          '<button type="button" data-tag-act="edit" data-id="' + item.id + '">編集</button>' +
+          '<button type="button" class="danger" data-tag-act="delete" data-id="' + item.id + '">削除</button>' +
+        '</div>';
+      tagList.appendChild(div);
+    });
+
+    updateTagOutput();
+  }
+
+  function addTagsFromInput(){
+    const list = parseTags(tagInput.value);
+    if (list.length === 0) {
+      showToast("登録するタグがありません");
+      return;
+    }
+
+    const existing = {};
+    tags.forEach(x => {
+      existing[x.tag.toLowerCase()] = true;
+    });
+
+    let added = 0;
+    list.forEach(tag => {
+      const key = tag.toLowerCase();
+      if (existing[key]) return;
+      tags.push({ id: makeTagId(), tag });
+      existing[key] = true;
+      added++;
+    });
+
+    saveTags();
+    renderTags();
+
+    if (added === 0) {
+      showToast("すでに登録済みです");
+    } else {
+      tagInput.value = "";
+      showToast(String(added) + "件登録しました");
+    }
+  }
+
+  function findTagIndexById(id){
+    for (let i = 0; i < tags.length; i++) {
+      if (tags[i].id === id) return i;
+    }
+    return -1;
+  }
+
+  function moveTag(id, dir){
+    const i = findTagIndexById(id);
+    const ni = i + dir;
+    if (i < 0 || ni < 0 || ni >= tags.length) return;
+
+    const tmp = tags[i];
+    tags[i] = tags[ni];
+    tags[ni] = tmp;
+
+    saveTags();
+    renderTags();
+    showToast("並べ替えました");
+  }
+
+  function editTag(id){
+    const i = findTagIndexById(id);
+    if (i < 0) return;
+
+    const nextRaw = prompt("ハッシュタグを編集", tags[i].tag);
+    if (nextRaw == null) return;
+
+    const next = normalizeTag(nextRaw);
+    if (!next) {
+      showToast("空のタグにはできません");
+      return;
+    }
+
+    const exists = tags.some(x => x.id !== id && x.tag.toLowerCase() === next.toLowerCase());
+    if (exists) {
+      showToast("同じタグがすでにあります");
+      return;
+    }
+
+    tags[i].tag = next;
+    saveTags();
+    renderTags();
+    showToast("編集しました");
+  }
+
+  function deleteTag(id){
+    const i = findTagIndexById(id);
+    if (i < 0) return;
+
+    tags.splice(i, 1);
+    delete selectedTags[id];
+
+    saveTags();
+    renderTags();
+    showToast("削除しました");
+  }
+
+  function isHashtagOnlyLine(line){
+    const s = String(line || "").trim();
+    if (!s) return false;
+    const parts = s.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return false;
+    return parts.every(p => /^#[^\s#]+$/.test(p));
+  }
+
+  function removeTrailingHashtagBlock(text){
+    const normalized = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const lines = normalized.split("\n");
+
+    while (lines.length > 0 && lines[lines.length - 1].trim() === "") {
+      lines.pop();
+    }
+    while (lines.length > 0 && isHashtagOnlyLine(lines[lines.length - 1])) {
+      lines.pop();
+      while (lines.length > 0 && lines[lines.length - 1].trim() === "") {
+        lines.pop();
+      }
+    }
+    return lines.join("\n").trimEnd();
+  }
+
+  function saveTextAndUpdate(){
+    storage.setItem(KEY, t.value);
+    update();
+  }
+
+  function applyTagsToText(){
+    const tagsText = tagOutput.value.trim();
+    if (!tagsText) {
+      showToast("選択中のタグがありません");
+      return;
+    }
+
+    const base = removeTrailingHashtagBlock(t.value);
+    t.value = base ? base + "\n" + tagsText : tagsText;
+    saveTextAndUpdate();
+    showToast("本文末尾のタグを反映しました");
+  }
+
+  function appendTagsToText(){
+    const tagsText = tagOutput.value.trim();
+    if (!tagsText) {
+      showToast("選択中のタグがありません");
+      return;
+    }
+
+    const base = t.value.trimEnd();
+    t.value = base ? base + "\n" + tagsText : tagsText;
+    saveTextAndUpdate();
+    showToast("本文末尾にタグを追加しました");
+  }
+
+  tagList.addEventListener("click", e => {
+    const el = e.target.closest("[data-tag-act]");
+    if (!el) return;
+
+    const act = el.dataset.tagAct;
+    const id = el.dataset.id;
+
+    if (act === "toggle") {
+      selectedTags[id] = el.checked;
+      if (!el.checked) delete selectedTags[id];
+      saveTags();
+      updateTagOutput();
+    } else if (act === "up") {
+      moveTag(id, -1);
+    } else if (act === "down") {
+      moveTag(id, 1);
+    } else if (act === "edit") {
+      editTag(id);
+    } else if (act === "delete") {
+      deleteTag(id);
+    }
+  });
+
+  addTagsBtn.addEventListener("click", addTagsFromInput);
+
+  clearTagInputBtn.addEventListener("click", () => {
+    tagInput.value = "";
+  });
+
+  tagSepMode.value = storage.getItem(TAG_SEP_KEY) || "space";
+  tagSepMode.addEventListener("change", () => {
+    storage.setItem(TAG_SEP_KEY, tagSepMode.value);
+    updateTagOutput();
+  });
+
+  copyTagsBtn.addEventListener("click", async () => {
+    if (!tagOutput.value.trim()) {
+      showToast("出力するタグがありません");
+      return;
+    }
+    await copyText(tagOutput.value);
+  });
+
+  applyTagsBtn.addEventListener("click", applyTagsToText);
+  appendTagsBtn.addEventListener("click", appendTagsToText);
+
+  selectAllTagsBtn.addEventListener("click", () => {
+    tags.forEach(x => {
+      selectedTags[x.id] = true;
+    });
+    saveTags();
+    renderTags();
+    showToast("タグを全選択しました");
+  });
+
+  deselectAllTagsBtn.addEventListener("click", () => {
+    selectedTags = {};
+    saveTags();
+    renderTags();
+    showToast("タグを全解除しました");
+  });
+
+  deleteSelectedTagsBtn.addEventListener("click", () => {
+    const ids = {};
+    Object.keys(selectedTags).forEach(id => {
+      if (selectedTags[id]) ids[id] = true;
+    });
+
+    const before = tags.length;
+    tags = tags.filter(x => !ids[x.id]);
+    selectedTags = {};
+
+    saveTags();
+    renderTags();
+    showToast(String(before - tags.length) + "件削除しました");
+  });
+
+  tagSearch.addEventListener("input", renderTags);
+
+  exportTagsBtn.addEventListener("click", () => {
+    tagBackup.value = tags.map(x => x.tag).join("\n");
+    showToast("タグを書き出しました");
+  });
+
+  importTagsBtn.addEventListener("click", () => {
+    if (!tagBackup.value.trim()) {
+      showToast("取り込む内容がありません");
+      return;
+    }
+
+    const list = parseTags(tagBackup.value);
+    if (list.length === 0) {
+      showToast("タグが見つかりません");
+      return;
+    }
+
+    const existing = {};
+    tags.forEach(x => {
+      existing[x.tag.toLowerCase()] = true;
+    });
+
+    let added = 0;
+    list.forEach(tag => {
+      const key = tag.toLowerCase();
+      if (existing[key]) return;
+      tags.push({ id: makeTagId(), tag });
+      existing[key] = true;
+      added++;
+    });
+
+    saveTags();
+    renderTags();
+    showToast(String(added) + "件取り込みました");
+  });
+
+  const urlRe = /\b((?:https?:\/\/|www\.)[^\s<>"'()]+)\b/gi;
+  const reEmoji = /\p{Extended_Pictographic}/u;
+
+  function isCJKorFullwidth(cp){
+    return !((cp>=0 && cp<=4351)||(cp>=8192&&cp<=8205)||(cp>=8208&&cp<=8223)||(cp>=8242&&cp<=8247));
+  }
+
+  const seg = (typeof Intl !== "undefined" && Intl.Segmenter)
+    ? new Intl.Segmenter("ja", { granularity: "grapheme" })
+    : null;
+
+  function weightOfSegment(s){
+    if (s === "\n" || s === "\r" || s === "\r\n") return nl === 2 ? 2 : 1;
+    if (reEmoji.test(s) || /[\p{Regional_Indicator}\u20e3]/u.test(s)) return 2;
+
+    let w=0;for(const ch of s.normalize("NFC"))w+=isCJKorFullwidth(ch.codePointAt(0))?2:1;return w;
+  }
+
+  function countNewlines(raw){
+    const crlf = (raw.match(/\r\n/g) || []).length;
+    const cr = (raw.match(/\r/g) || []).length;
+    const lf = (raw.match(/\n/g) || []).length;
+    return { lf, cr, crlf };
+  }
+
+  function weightedLength(text){
+    let urls = [];
+    let m;
+    urlRe.lastIndex = 0;
+
+    while ((m = urlRe.exec(text)) !== null) {
+      urls.push(m[1]);
+    }
+
+    const urlCount = urls.length;
+    const withoutUrls = text.replace(urlRe, "").normalize("NFC");
+
+    let nlText = withoutUrls;
+    if (nl === 1) {
+      nlText = nlText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    }
+
+    let w = 0;
+    if (seg) {
+      for (const it of seg.segment(nlText)) {
+        w += weightOfSegment(it.segment);
+      }
+    } else {
+      for (const ch of nlText) {
+        const cp = ch.codePointAt(0);
+        if (ch === "\n" || ch === "\r") w += nl === 2 ? 2 : 1;
+        else if (reEmoji.test(ch)) w += 2;
+        else if (isCJKorFullwidth(cp)) w += 2;
+        else w += 1;
+      }
+    }
+
+    w += urlCount * 23;
+    return { w, urlCount };
+  }
+
+  function update(){
+    const text = t.value;
+
+    jslen.textContent = String(text.length);
+
+    const n = countNewlines(text);
+    lfc.textContent = String(n.lf - n.crlf);
+    crc.textContent = String(n.cr - n.crlf);
+    crlfc.textContent = String(n.crlf);
+
+    const r = weightedLength(text);
+    urlc.textContent = String(r.urlCount);
+
+    const W = r.w;
+    wlen.textContent = String(W);
+    remain.textContent = String(LIMIT - W);
+    safeRemain.textContent = String(SAFE - W);
+
+    if (W <= SAFE) {
+      judge.textContent = "投稿OK（安全）";
+      judge.className = "big ok";
+    } else if (W <= LIMIT) {
+      judge.textContent = "投稿OK（ギリギリ）";
+      judge.className = "big ok";
+    } else {
+      judge.textContent = "超過（削る必要あり）";
+      judge.className = "big ng";
+    }
+  }
+
+  document.getElementById("backupExport").onclick=()=>{
+    document.getElementById("backupJson").value=JSON.stringify({format:"x-counter",version:1,text:t.value,tags:tags.map(x=>x.tag),selected:selectedTagItems().map(x=>x.tag),separator:tagSepMode.value,newlines:nl},null,2);showToast("JSONを書き出しました");
+  };
+  document.getElementById("backupImport").onclick=()=>{
+    try{const b=JSON.parse(document.getElementById("backupJson").value);if(!["x-counter","sns-post-maker"].includes(b.format)||b.version!==1||!Array.isArray(b.tags)||!b.tags.every(x=>typeof x==="string"))throw new Error();
+      const list=parseTags(b.tags.join("\n"));if(!confirm(b.format==="sns-post-maker"?"SNS投稿文メーカーのタグを追加しますか？":"本文・タグ・設定を上書きしますか？"))return;
+      if(b.format==="sns-post-maker"){const existing=new Set(tags.map(x=>x.tag.toLowerCase()));for(const tag of list){if(!existing.has(tag.toLowerCase())){tags.push({id:makeTagId(),tag});existing.add(tag.toLowerCase());}}}
+      else{tags=list.map(tag=>({id:makeTagId(),tag}));selectedTags={};const selected=new Set(Array.isArray(b.selected)?b.selected:[]);for(const item of tags)if(selected.has(item.tag))selectedTags[item.id]=true;t.value=typeof b.text==="string"?b.text:"";storage.setItem(KEY,t.value);tagSepMode.value=b.separator==="newline"?"newline":"space";storage.setItem(TAG_SEP_KEY,tagSepMode.value);nl=[0,1,2].includes(b.newlines)?b.newlines:0;storage.setItem(KEY_NL,String(nl));nlMode.textContent=nlLabel();}
+      saveTags();renderTags();update();showToast("取り込みました");
+    }catch(e){showToast("対応するJSON形式ではありません");}
+  };
+  update();
+  renderTags();
+  loadImages().finally(()=>{imageBusy=false;});
+})();
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{document.getElementById('offlineStatus').textContent='Webアプリ v1.1 / オフライン準備完了';}).catch(()=>{document.getElementById('offlineStatus').textContent='オフライン準備に失敗しました';});
+}
+</script>
+</body>
+</html>
